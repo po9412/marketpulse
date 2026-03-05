@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarketPulse — 실시간 경제·증권 뉴스</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c0f;--surface:#111418;--surface2:#181c22;--border:#1e2530;--border2:#252d3a;--text:#e8edf5;--muted:#6b7a8d;--accent:#00d4aa;--accent2:#0094ff;--red:#ff4560;--green:#00c897;--yellow:#ffd166;--tag-bg:#1a2030}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100vh;overflow-x:hidden}
+/* Ticker */
+.ticker-wrap{background:var(--surface);border-bottom:1px solid var(--border);height:36px;overflow:hidden;display:flex;align-items:center}
+.ticker-label{background:var(--accent);color:#000;font-size:11px;font-weight:700;letter-spacing:1px;padding:0 14px;height:100%;display:flex;align-items:center;white-space:nowrap;flex-shrink:0;z-index:2}
+.ticker-inner{display:flex;animation:ticker 60s linear infinite;white-space:nowrap}
+.ticker-item{display:inline-flex;align-items:center;gap:6px;padding:0 28px;font-family:'IBM Plex Mono',monospace;font-size:12px;border-right:1px solid var(--border2)}
+.ticker-item .sym{color:var(--muted);font-size:11px}.ticker-item .val{color:var(--text);font-weight:600}
+.chg.up{color:var(--green)}.chg.dn{color:var(--red)}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 36px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(10,12,15,0.96);backdrop-filter:blur(12px);z-index:100}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-text{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;letter-spacing:-.5px}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;font-family:'IBM Plex Mono',monospace}
+.header-right{display:flex;align-items:center;gap:16px}
+#clock{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--muted)}
+.live-badge{display:flex;align-items:center;gap:6px;background:rgba(255,69,96,.12);border:1px solid rgba(255,69,96,.3);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:600;color:var(--red);letter-spacing:1px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.btn{background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:7px 16px;border-radius:8px;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .2s}
+.btn:hover{background:var(--border2);border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* Filter */
+.filter-bar{display:flex;align-items:center;gap:8px;padding:14px 36px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.filter-bar::-webkit-scrollbar{display:none}
+.filter-label{font-size:12px;color:var(--muted);margin-right:4px;white-space:nowrap}
+.filter-btn{background:var(--surface);border:1px solid var(--border2);color:var(--muted);padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;transition:all .2s}
+.filter-btn:hover,.filter-btn.active{background:rgba(0,212,170,.1);border-color:var(--accent);color:var(--accent)}
+.source-filters{display:flex;gap:8px;margin-left:auto;flex-shrink:0}
+.source-badge{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.source-badge.active{border-color:var(--accent2);background:rgba(0,148,255,.1);color:var(--accent2)}
+.src-dot{width:6px;height:6px;border-radius:50%}
+/* Layout */
+.main-grid{display:grid;grid-template-columns:1fr 340px;min-height:calc(100vh - 170px)}
+/* Feed */
+.news-feed{padding:24px 36px;border-right:1px solid var(--border)}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.section-title{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.count-badge{background:var(--tag-bg);border:1px solid var(--border2);border-radius:10px;padding:2px 10px;font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--muted)}
+/* Card */
+.news-card{display:flex;gap:16px;padding:20px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:padding .15s;text-decoration:none;color:inherit;animation:fadeIn .35s ease both}
+.news-card:hover{padding-left:8px}.news-card:hover .card-title{color:var(--accent)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.impact-bar{width:3px;border-radius:2px;flex-shrink:0;min-height:60px;margin-top:3px}
+.impact-high{background:var(--red)}.impact-mid{background:var(--yellow)}.impact-low{background:var(--border2)}
+.card-rank{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--border2);width:20px;flex-shrink:0;padding-top:4px;text-align:right}
+.card-body{flex:1;min-width:0}
+.card-meta{display:flex;align-items:center;gap:7px;margin-bottom:7px;flex-wrap:wrap}
+.source-tag{font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:4px}
+.s-naver{background:rgba(3,199,90,.15);color:#03c75a}
+.s-yonhap{background:rgba(200,100,255,.15);color:#c864ff}
+.s-hankyung{background:rgba(255,200,0,.15);color:#ffc800}
+.s-moneytoday{background:rgba(0,200,255,.15);color:#00c8ff}
+.s-mk{background:rgba(100,180,255,.15);color:#64b4ff}
+.s-investing{background:rgba(255,180,0,.15);color:#ffb400}
+.s-bloomberg{background:rgba(255,100,50,.15);color:#ff7040}
+.s-google{background:rgba(234,67,53,.15);color:#ea4335}
+.cat-tag{font-size:10px;color:var(--muted);background:var(--tag-bg);border:1px solid var(--border2);padding:2px 7px;border-radius:4px}
+.card-time{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.card-title{font-size:15px;font-weight:500;line-height:1.55;color:var(--text);margin-bottom:7px;transition:color .2s;word-break:break-word}
+.card-summary{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:8px;word-break:break-word}
+.card-tags{display:flex;gap:6px;flex-wrap:wrap}
+.stock-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 8px;border-radius:4px;border:1px solid var(--border2);color:var(--muted)}
+.new-badge{background:rgba(255,69,96,.15);border:1px solid rgba(255,69,96,.4);color:var(--red);font-size:9px;font-weight:700;letter-spacing:1px;padding:1px 6px;border-radius:3px;animation:npulse 2s 4}
+@keyframes npulse{0%,100%{opacity:1}50%{opacity:.3}}
+/* Sidebar */
+.sidebar{padding:24px 20px;display:flex;flex-direction:column;gap:24px;overflow-y:auto;max-height:calc(100vh - 170px);position:sticky;top:112px;align-self:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.panel-header{padding:13px 18px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.panel-upd{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--border2);font-weight:400;letter-spacing:0}
+.idx-row{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.idx-row:last-child{border-bottom:none}.idx-row:hover{background:var(--surface2)}
+.idx-name{font-size:13px;font-weight:500}.idx-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.idx-val{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600}
+.idx-chg{font-size:11px;margin-top:2px;text-align:right}
+.up{color:var(--green)}.dn{color:var(--red)}
+canvas.spark{display:block;margin:0 10px}
+/* Hot */
+.hot-item{display:flex;align-items:flex-start;gap:12px;padding:11px 18px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.hot-item:last-child{border-bottom:none}.hot-item:hover{background:var(--surface2)}
+.hot-num{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;width:18px;flex-shrink:0;padding-top:1px}
+.r1{color:var(--accent)}.r2{color:var(--accent2)}.r3{color:var(--yellow)}
+.hot-word{font-size:13px;font-weight:500;line-height:1.4}.hot-cnt{font-size:10px;color:var(--muted);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+.hot-arr{margin-left:auto;font-size:11px;padding-top:2px;flex-shrink:0}
+/* Source links */
+a.src-row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--border);cursor:pointer;text-decoration:none;transition:background .15s}
+a.src-row:last-child{border-bottom:none}a.src-row:hover{background:var(--surface2)}
+.src-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.src-n{font-size:13px;font-weight:500;color:var(--text)}.src-d{font-size:10px;color:var(--muted);margin-top:1px}
+.src-arr{margin-left:auto;color:var(--muted);font-size:12px}
+/* Loading */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity .5s}
+.ld-logo{font-family:'Playfair Display',serif;font-size:36px;font-weight:700;color:var(--accent);margin-bottom:24px}
+.ld-bar-w{width:240px;height:2px;background:var(--border);border-radius:2px;overflow:hidden}
+.ld-bar{height:100%;background:var(--accent);width:0;animation:ldAnim 2s ease-out forwards}
+@keyframes ldAnim{to{width:100%}}
+.ld-txt{margin-top:14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)}
+/* Status bar */
+.status-bar{background:var(--surface);border-top:1px solid var(--border);padding:8px 36px;display:flex;gap:20px;font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+.status-item{display:flex;align-items:center;gap:6px}
+.status-dot{width:6px;height:6px;border-radius:50%}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}.sidebar{position:static;max-height:none;border-top:1px solid var(--border)}.source-filters{display:none}header,div.filter-bar,.news-feed{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="ld-logo">📈 MarketPulse</div>
+  <div class="ld-bar-w"><div class="ld-bar"></div></div>
+  <div class="ld-txt" id="ld-msg">뉴스 서버에 연결 중...</div>
+</div>
+
+<!-- Ticker -->
+<div class="ticker-wrap">
+  <div class="ticker-label">LIVE</div>
+  <div style="overflow:hidden;flex:1"><div class="ticker-inner" id="ticker"></div></div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📈</div>
+    <div>
+      <div class="logo-text">MarketPulse</div>
+      <div class="logo-sub">실시간 경제·증권 뉴스</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="clock">--:--:--</div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <button class="btn" id="refresh-btn" onclick="refreshNews()">⟳ 새로고침</button>
+  </div>
+</header>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <span class="filter-label">분야</span>
+  <button class="filter-btn active" onclick="setFilter('all',this)">전체</button>
+  <button class="filter-btn" onclick="setFilter('stock',this)">주식·증권</button>
+  <button class="filter-btn" onclick="setFilter('macro',this)">거시경제</button>
+  <button class="filter-btn" onclick="setFilter('crypto',this)">암호화폐</button>
+  <button class="filter-btn" onclick="setFilter('fx',this)">환율·외환</button>
+  <button class="filter-btn" onclick="setFilter('commodity',this)">원자재</button>
+  <button class="filter-btn" onclick="setFilter('global',this)">글로벌</button>
+  <button class="filter-btn" onclick="setFilter('real-estate',this)">부동산</button>
+  <div class="source-filters" id="src-filters"></div>
+</div>
+
+<div class="main-grid">
+  <div class="news-feed">
+    <div class="section-header">
+      <span class="section-title">최신 뉴스</span>
+      <span class="count-badge" id="news-count">로딩 중...</span>
+    </div>
+    <div id="news-list"><div style="padding:60px;text-align:center;color:var(--muted)">뉴스를 불러오는 중입니다...</div></div>
+  </div>
+
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-header">주요 지수 <span class="panel-upd" id="mkt-upd">--:--</span></div>
+      <div id="market-list"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">🔥 실시간 키워드</div>
+      <div id="hot-list"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">뉴스 출처 바로가기</div>
+      <div>
+        <a class="src-row" href="https://finance.naver.com/news/" target="_blank"><div class="src-icon" style="background:rgba(3,199,90,.15)">📰</div><div><div class="src-n">네이버 금융</div><div class="src-d">finance.naver.com</div></div><span class="src-arr">↗</span></a>
+        <a class="src-row" href="https://finance.daum.net/news" target="_blank"><div class="src-icon" style="background:rgba(107,159,255,.15)">📊</div><div><div class="src-n">다음 금융</div><div class="src-d">finance.daum.net</div></div><span class="src-arr">↗</span></a>
+        <a class="src-row" href="https://kr.investing.com/news/stock-market-news" target="_blank"><div class="src-icon" style="background:rgba(255,180,0,.15)">🌐</div><div><div class="src-n">인베스팅 시장뉴스</div><div class="src-d">kr.investing.com</div></div><span class="src-arr">↗</span></a>
+        <a class="src-row" href="https://www.google.com/finance/news" target="_blank"><div class="src-icon" style="background:rgba(234,67,53,.15)">💹</div><div><div class="src-n">Google Finance</div><div class="src-d">google.com/finance</div></div><span class="src-arr">↗</span></a>
+        <a class="src-row" href="https://www.yna.co.kr/economy" target="_blank"><div class="src-icon" style="background:rgba(200,100,255,.15)">📡</div><div><div class="src-n">연합뉴스 경제</div><div class="src-d">yna.co.kr</div></div><span class="src-arr">↗</span></a>
+        <a class="src-row" href="https://www.bloomberg.com/markets" target="_blank"><div class="src-icon" style="background:rgba(255,100,50,.15)">🏦</div><div><div class="src-n">Bloomberg Markets</div><div class="src-d">bloomberg.com</div></div><span class="src-arr">↗</span></a>
+        <a class="src-row" href="https://www.hankyung.com/economy" target="_blank"><div class="src-icon" style="background:rgba(255,200,0,.15)">📋</div><div><div class="src-n">한국경제</div><div class="src-d">hankyung.com</div></div><span class="src-arr">↗</span></a>
+        <a class="src-row" href="https://www.mk.co.kr" target="_blank"><div class="src-icon" style="background:rgba(100,180,255,.15)">📌</div><div><div class="src-n">매일경제</div><div class="src-d">mk.co.kr</div></div><span class="src-arr">↗</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="status-bar">
+  <div class="status-item"><div class="status-dot" style="background:var(--green)"></div><span id="st-count">--</span>건 뉴스</div>
+  <div class="status-item"><div class="status-dot" style="background:var(--accent2)"></div>마지막 갱신: <span id="st-time">--</span></div>
+  <div class="status-item"><div class="status-dot" style="background:var(--yellow)"></div>소스: <span id="st-src">--</span>개</div>
+  <div class="status-item" style="margin-left:auto">서버: <span id="st-srv">--</span></div>
+</div>
+
+<script>
+// ── 상태 ──
+let allNews = [], currentFilter = 'all';
+let activeSources = new Set();
+
+const SOURCE_COLORS = {
+  naver:'#03c75a', yonhap:'#c864ff', hankyung:'#ffc800',
+  moneytoday:'#00c8ff', mk:'#64b4ff', investing:'#ffb400',
+  bloomberg:'#ff7040', google:'#ea4335'
+};
+const SOURCE_LABELS = {
+  naver:'네이버', yonhap:'연합뉴스', hankyung:'한국경제',
+  moneytoday:'머니투데이', mk:'매일경제', investing:'인베스팅',
+  bloomberg:'Bloomberg', google:'구글파이낸스'
+};
+const CAT_LABELS = {
+  stock:'주식·증권', macro:'거시경제', crypto:'암호화폐',
+  fx:'환율·외환', commodity:'원자재', global:'글로벌', 'real-estate':'부동산'
+};
+const HOT_KEYWORDS = [
+  {word:'삼성전자 실적',cnt:'4,821회',dir:'up'},{word:'Fed 금리',cnt:'3,647회',dir:'dn'},
+  {word:'엔비디아 AI',cnt:'3,102회',dir:'up'},{word:'원달러 환율',cnt:'2,890회',dir:'dn'},
+  {word:'비트코인 ETF',cnt:'2,341회',dir:'up'},{word:'SK하이닉스 HBM',cnt:'1,653회',dir:'up'},
+  {word:'OPEC 증산',cnt:'1,287회',dir:'dn'},
+];
+
+// ── 초기화 ──
+window.addEventListener('DOMContentLoaded', () => {
+  startClock();
+  loadNews();
+  loadMarket();
+  renderHot();
+  setInterval(loadMarket, 60000);
+  setInterval(() => loadNews(false), 300000);
+});
+
+// ── Clock ──
+function startClock(){
+  setInterval(()=>{
+    document.getElementById('clock').textContent =
+      new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  },1000);
+}
+
+// ── News ──
+async function loadNews(showLoader=true){
+  if(showLoader){
+    document.getElementById('ld-msg').textContent='뉴스 피드 수집 중...';
+    document.getElementById('loading').style.opacity='1';
+    document.getElementById('loading').style.display='flex';
+  }
+  try{
+    const r = await fetch('/api/news');
+    const data = await r.json();
+    allNews = data.news || [];
+    activeSources = new Set(allNews.map(n=>n.source));
+    renderSourceFilters();
+    renderNews();
+    updateStatus(data.count);
+  }catch(e){
+    document.getElementById('news-list').innerHTML=`<div style="padding:40px;text-align:center;color:var(--red)">⚠️ 서버 연결 실패: ${e.message}</div>`;
+  }finally{
+    const ld = document.getElementById('loading');
+    ld.style.opacity='0';
+    setTimeout(()=>ld.style.display='none',500);
+  }
+}
+
+async function refreshNews(){
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled=true; btn.textContent='⟳ 갱신 중...';
+  try{
+    const r = await fetch('/api/news/refresh');
+    const data = await r.json();
+    allNews = data.news || [];
+    renderNews();
+    updateStatus(data.count);
+  }catch(e){ alert('새로고침 실패: '+e.message); }
+  finally{ btn.disabled=false; btn.textContent='⟳ 새로고침'; }
+}
+
+function renderNews(){
+  let list = allNews.filter(n=>{
+    if(!activeSources.has(n.source)) return false;
+    if(currentFilter!=='all' && n.category!==currentFilter) return false;
+    return true;
+  });
+  document.getElementById('news-count').textContent = list.length+'건';
+  if(!list.length){
+    document.getElementById('news-list').innerHTML='<div style="padding:40px;text-align:center;color:var(--muted);font-size:14px">해당 조건의 뉴스가 없습니다</div>';
+    return;
+  }
+  document.getElementById('news-list').innerHTML = list.map((n,i)=>{
+    const impCls = n.impact==='high'?'impact-high':n.impact==='mid'?'impact-mid':'impact-low';
+    const catLabel = CAT_LABELS[n.category]||n.category;
+    return `
+    <a class="news-card" href="${n.url||'#'}" target="_blank" style="animation-delay:${i*.04}s">
+      <div class="impact-bar ${impCls}"></div>
+      <div class="card-rank">${String(i+1).padStart(2,'0')}</div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="source-tag s-${n.source}">${n.source_name||n.source}</span>
+          <span class="cat-tag">${catLabel}</span>
+          ${n.isNew?'<span class="new-badge">NEW</span>':''}
+          <span class="card-time">${n.time||''}</span>
+        </div>
+        <div class="card-title">${n.title}</div>
+        <div class="card-summary">${n.summary}</div>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+// ── Filters ──
+function setFilter(cat, el){
+  currentFilter=cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderNews();
+}
+
+function renderSourceFilters(){
+  const sources = [...new Set(allNews.map(n=>n.source))];
+  document.getElementById('src-filters').innerHTML = sources.map(s=>`
+    <div class="source-badge active" data-src="${s}" onclick="toggleSrc('${s}',this)">
+      <span class="src-dot" style="background:${SOURCE_COLORS[s]||'#888'}"></span>
+      ${SOURCE_LABELS[s]||s}
+    </div>`).join('');
+}
+
+function toggleSrc(src, el){
+  if(activeSources.has(src)){
+    if(activeSources.size<=1)return;
+    activeSources.delete(src); el.classList.remove('active');
+  }else{
+    activeSources.add(src); el.classList.add('active');
+  }
+  renderNews();
+}
+
+// ── Market ──
+async function loadMarket(){
+  try{
+    const r = await fetch('/api/market');
+    const data = await r.json();
+    renderMarket(data.market||[]);
+  }catch(e){}
+}
+
+function renderMarket(items){
+  document.getElementById('market-list').innerHTML = items.map(m=>`
+    <div class="idx-row">
+      <div><div class="idx-name">${m.name}</div><div class="idx-sub">${m.sub}</div></div>
+      <canvas class="spark" width="56" height="26" data-vals="${m.spark.join(',')}"></canvas>
+      <div><div class="idx-val ${m.dir}">${m.val}</div><div class="idx-chg ${m.dir}">${m.dir==='up'?'▲':'▼'} ${m.chg} (${m.pct})</div></div>
+    </div>`).join('');
+  document.getElementById('mkt-upd').textContent =
+    new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 기준';
+  document.querySelectorAll('canvas.spark').forEach(c=>{
+    const vals=c.dataset.vals.split(',').map(Number);
+    drawSpark(c,vals,vals[vals.length-1]>=vals[0]);
+  });
+  // ticker update
+  renderTicker(items);
+}
+
+function drawSpark(canvas,vals,up){
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  const min=Math.min(...vals),max=Math.max(...vals),rng=max-min||1;
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath();
+  vals.forEach((v,i)=>{
+    const x=(i/(vals.length-1))*w,y=h-((v-min)/rng)*(h-4)-2;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle=up?'#00c897':'#ff4560';
+  ctx.lineWidth=1.5;ctx.stroke();
+}
+
+function renderTicker(items){
+  const doubled=[...items,...items];
+  document.getElementById('ticker').innerHTML = doubled.map(m=>`
+    <div class="ticker-item">
+      <span class="sym">${m.sub}</span>
+      <span class="val">${m.val}</span>
+      <span class="chg ${m.dir}">${m.dir==='up'?'▲':'▼'} ${m.pct}</span>
+    </div>`).join('');
+}
+
+// ── Hot keywords ──
+function renderHot(){
+  document.getElementById('hot-list').innerHTML = HOT_KEYWORDS.map((k,i)=>`
+    <div class="hot-item">
+      <div class="hot-num ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${String(i+1).padStart(2,'0')}</div>
+      <div><div class="hot-word">${k.word}</div><div class="hot-cnt">${k.cnt} 언급</div></div>
+      <div class="hot-arr ${k.dir}">${k.dir==='up'?'↑':'↓'}</div>
+    </div>`).join('');
+}
+
+// ── Status bar ──
+async function updateStatus(count){
+  document.getElementById('st-count').textContent = count;
+  document.getElementById('st-time').textContent = new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+  try{
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    document.getElementById('st-src').textContent = d.sources;
+    document.getElementById('st-srv').textContent = d.server_time;
+  }catch(e){}
+}
+</script>
+</body>
+</html>
